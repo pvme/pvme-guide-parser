@@ -19,6 +19,24 @@ Your app handles rendering, reference resolution and publishing. The parser appl
 
 Original source text and ranges are preserved.
 
+Guides can optionally start with YAML frontmatter for website metadata:
+
+```yaml
+---
+kind: boss-rotation
+boss: solak
+styles: [magic, melee]
+label: Solo Magic–Melee Hybrid
+---
+# Solak - Magic-Melee Hybrid Solo
+```
+
+Put `---` on the first line and another `---` after the metadata. The parsed values appear in `guide.metadata` and are excluded from guide content and Discord messages. Blank lines immediately after frontmatter are ignored. Original source positions are preserved; invalid or unclosed frontmatter produces diagnostics.
+
+Simple, unquoted top-level keys accept both `title:something` and `title: something`. Use standard YAML spacing for nested or flow mappings.
+
+Metadata must be an object of fields. Values can be strings, numbers, booleans, arrays, nested objects or null; field names are unrestricted.
+
 Use `message.content` for text with commands removed and dot escapes applied.
 
 For Discord, `serializeDiscordMessage(message, { resolveTag })` resolves tag links, pads empty text and edge whitespace, then checks the 2000-character limit. Padding never changes the source.

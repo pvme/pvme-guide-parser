@@ -1,6 +1,6 @@
 {
   "name": "@pvme/guide-parser",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Shared, platform-neutral parser for PVME guide text",
   "type": "module",
   "main": "./dist/index.js",
@@ -31,5 +31,8 @@
   },
   "devDependencies": {
     "typescript": "^5.7.2"
+  },
+  "dependencies": {
+    "yaml": "^2.9.1"
   }
 }

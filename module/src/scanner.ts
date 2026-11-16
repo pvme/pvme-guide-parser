@@ -3,15 +3,16 @@ import { Source, type Line } from "./source.js";
 export interface MessageSegment { content: Line[]; commands: Line[]; start: number; end: number }
 
 /** Legacy PVME syntax runs before Markdown, including fenced/quoted content. */
-export function scanMessages(source: Source): { messages: MessageSegment[]; separators: ReturnType<Source["range"]>[] } {
+export function scanMessages(source: Source, startOffset = 0): { messages: MessageSegment[]; separators: ReturnType<Source["range"]>[] } {
   const messages: MessageSegment[] = [], separators: ReturnType<Source["range"]>[] = [];
-  let segment: MessageSegment = { content: [], commands: [], start: 0, end: 0 };
+  if (startOffset > 0 && startOffset >= source.text.length) return { messages, separators };
+  let segment: MessageSegment = { content: [], commands: [], start: startOffset, end: startOffset };
   let commandState = false;
   // Split on LF, removing CRs semantically, and ignore exactly one terminal LF.
   let end = source.text.length;
   while (end && source.text[end - 1] === "\r") end--;
   if (source.text[end - 1] === "\n") end--;
-  let start = 0;
+  let start = startOffset;
   while (start <= end) {
     const lf = source.text.indexOf("\n", start);
     const stop = lf < 0 || lf >= end ? end : lf;

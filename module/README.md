@@ -4,7 +4,7 @@ Parse PVME guide text into a structured, JSON-serialisable document for websites
 
 - Requires Node.js 20+ for Node and CLI use.
 - Uses ESM imports. Browser apps can use an ESM bundler.
-- Has no runtime dependencies and makes no network requests.
+- Makes no network requests.
 - Leaves rendering, reference resolution and Discord API calls to your app.
 
 ## Contents
@@ -16,6 +16,7 @@ Parse PVME guide text into a structured, JSON-serialisable document for websites
 - [Commands and metadata](#commands-and-metadata)
 - [Discord text serialization](#discord-text-serialization)
 - [Source positions](#source-positions)
+- [YAML frontmatter](#yaml-frontmatter)
 - [Diagnostics](#diagnostics)
 - [Complete TypeScript types](#complete-typescript-types)
 - [Command-line tool](#command-line-tool)
@@ -89,6 +90,7 @@ The result is a tree of messages, blocks and inline nodes, plus indexes for comm
 | `embeds`, `attachments` | Embed and attachment blocks indexed from the content. |
 | `separators` | Ranges of message separator lines. |
 | `diagnostics` | Warnings and errors sorted by source offset, then diagnostic code. |
+| `metadata` | Optional parsed YAML frontmatter. |
 
 Render `messages[].blocks` in order. The document indexes point to the same content, so rendering both would duplicate it.
 
@@ -301,6 +303,28 @@ if (quote.type === 'blockquote') {
 }
 ```
 
+## YAML frontmatter
+
+Guides may begin with optional YAML metadata:
+
+```yaml
+---
+kind: boss-rotation
+boss: solak
+styles: [magic, melee]
+label: Solo Magic–Melee Hybrid
+---
+# Solak - Magic-Melee Hybrid Solo
+```
+
+`guide.metadata` is an object of fields, typed as `Record<string, unknown>`. Field values can be strings, booleans, numbers, arrays, nested objects or null. Field names are unrestricted. Use `{}` for an empty object. Guides without frontmatter omit the property.
+
+Simple, unquoted top-level keys accept both `title:something` and `title: something`. Use standard YAML spacing for nested or flow mappings. Quoted strings and colons inside values are preserved.
+
+Both `---` delimiters must occupy their own lines without extra whitespace, with the opening delimiter on the first line. The block and any blank lines immediately after it are excluded from guide parsing and Discord messages. Original `source`, line numbers and offsets are preserved.
+
+Invalid YAML or a root value that is not an object produces `INVALID_FRONTMATTER` and omits `metadata`; the guide body is still parsed. A missing closing delimiter produces `UNCLOSED_FRONTMATTER` and excludes the rest of the file from parsing.
+
 ## Diagnostics
 
 Each diagnostic includes a `code`, `message`, `severity` and source `range`. Use codes and severities in program logic; your app decides which diagnostics block saving or publishing.
@@ -313,6 +337,8 @@ Some unrecognised punctuation remains ordinary text without a diagnostic.
 | `MULTIPLE_MESSAGE_ATTACHMENTS` | error | More than one image/file attachment in a message. |
 | `DUPLICATE_TAG` | error | A tag was defined more than once; the first lookup entry is retained. |
 | `INVALID_EMBED_JSON` | error | Embed payload cannot be parsed as JSON. |
+| `INVALID_FRONTMATTER` | error | Invalid YAML or frontmatter without an object of fields. |
+| `UNCLOSED_FRONTMATTER` | error | Missing closing frontmatter delimiter. |
 | `MALFORMED_COMMAND` | error | A known command has missing/invalid parameters or an embed marker lacks its payload. |
 | `UNCLOSED_CODE_FENCE` | error | A fenced code block has no closing fence. |
 | `MISSING_TAG` | warning | A tag reference is absent from this guide and `externalTags`. |
@@ -511,6 +537,7 @@ export interface GuideDocument {
     type: "document";
     schemaVersion: 1;
     source: string;
+    metadata?: Record<string, unknown>;
     range: SourceRange;
     messages: GuideMessage[];
     sections: GuideSection[];

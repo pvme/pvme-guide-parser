@@ -8,6 +8,6 @@
     "build": "tsc --noEmit -p tsconfig.json && vite build"
   },
   "dependencies": {
-    "@pvme/guide-parser": "0.1.0"
+    "@pvme/guide-parser": "file:../module"
   }
 }

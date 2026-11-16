@@ -2,6 +2,7 @@ import { scanMessages, type MessageSegment } from "./scanner.js";
 import { messageBlocks } from "./messageBlocks.js";
 import { referencesIn } from "./blocks.js";
 import { Source } from "./source.js";
+import { readFrontmatter } from "./frontmatter.js";
 import type { BlockNode, GuideDocument, GuideMessage, GuideSection, ParseOptions } from "./types.js";
 
 export function parseGuide(text: string, options: ParseOptions = {}): GuideDocument {
@@ -46,7 +47,7 @@ export function parseGuide(text: string, options: ParseOptions = {}): GuideDocum
     }
     visit(blocks);
   }
-  const scanned = scanMessages(source);
+  const scanned = scanMessages(source, readFrontmatter(source, doc));
   doc.separators = scanned.separators;
   for (const segment of scanned.messages) addMessage(segment);
   const external = new Set(options.externalTags ?? []);

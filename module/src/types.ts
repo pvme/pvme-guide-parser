@@ -33,6 +33,7 @@ export interface GuideMessage extends Located { /** Command-stripped, dot-unesca
 export interface ParseOptions { /** Host-provided tags; no network resolution is performed. */ externalTags?: readonly string[]; /** Defaults to true. */ validateReferences?: boolean }
 export interface GuideDocument {
   type: "document"; schemaVersion: 1; source: string; range: SourceRange;
+  metadata?: Record<string, unknown>;
   messages: GuideMessage[]; sections: GuideSection[]; tags: Record<string, GuideAnchor>;
   references: ReferenceNode[]; commands: CommandBlock[]; embeds: EmbedBlock[]; attachments: AttachmentBlock[];
   separators: SourceRange[]; diagnostics: Diagnostic[];
