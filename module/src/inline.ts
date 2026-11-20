@@ -19,7 +19,8 @@ function styleEnd(text: string, start: number, delimiter: string): number {
     let end = p;
     if (delimiter.length === 1 && run >= 3 && nestedPair) end += 2;
     if (delimiter.length === 2 && run >= 3 && nestedSingle) end++;
-    if (run >= delimiter.length && !/\s/.test(text[p - 1] ?? " ") &&
+    // Underline permits trailing whitespace inside __; other styles retain their closing rules.
+    if (run >= delimiter.length && (delimiter === "__" || !/\s/.test(text[p - 1] ?? " ")) &&
         !(delimiter.includes("_") && /[\p{L}\p{N}]/u.test(text[end + delimiter.length] ?? ""))) return end;
     p += run;
   }

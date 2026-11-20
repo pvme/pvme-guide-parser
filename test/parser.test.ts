@@ -33,6 +33,38 @@ describe("messages and sections", () => {
 });
 
 describe("inline syntax", () => {
+  it.each(["__Tier 85 __", "__Tier 85  __", "__Tier 85\t__"])("underlines text with trailing whitespace: %s", text => {
+    expect(paragraph(text)).toMatchObject([{
+      type: "underline", raw: text,
+      children: [{ type: "text", value: text.slice(2, -2) }],
+      range: { start: { offset: 0 }, end: { offset: text.length } },
+    }]);
+  });
+  it.each(["__**Tier 85** __", "**__Tier 85 __**", "[__Tier 85 __](https://x.test)"])("preserves nested formatting with trailing-space underline: %s", text => {
+    const nodes = walk(paragraph(text));
+    expect(nodes.filter(n => n.type === "underline")).toHaveLength(1);
+    expect(nodes.filter(n => n.type === "text").map(n => n.value).join("")).toBe("Tier 85 ");
+    expect(nodes.some(n => n.type === (text.startsWith("[") ? "link" : "bold"))).toBe(true);
+  });
+  it("preserves source positions for trailing-space underline in headings, quotes and lists", () => {
+    const text = "# Intro\r\n## __Tier 85 __\r\n> __Tier 85 __\r\n\r\n⬥ __Tier 85 __";
+    const doc = parseGuide(text);
+    const underlines = walk(doc.messages).filter(n => n.type === "underline");
+    expect(underlines).toHaveLength(3);
+    expect(underlines.map(n => n.range.start.line)).toEqual([2, 3, 5]);
+    for (const node of underlines) {
+      expect(text.slice(node.range.start.offset, node.range.end.offset)).toBe("__Tier 85 __");
+      expect(node.children[0].value).toBe("Tier 85 ");
+    }
+    expect(doc.source).toBe(text);
+  });
+  it.each(["\u0060__Tier 85 __\u0060", "\u0060\u0060\u0060\n__Tier 85 __\n\u0060\u0060\u0060", "\\_\\_Tier 85 \\_\\_", "__Tier 85", "word__Tier 85 __", "__Tier 85 __word"])("keeps code, escaped or unmatched underline literal: %s", text => {
+    expect(walk(parseGuide(text).messages).some(n => n.type === "underline")).toBe(false);
+  });
+  it.each([["**Tier 85 **", "bold"], ["*Tier 85 *", "italic"], ["_Tier 85 _", "italic"], ["~~Tier 85 ~~", "strikethrough"], ["||Tier 85 ||", "spoiler"]])("retains whitespace closing rules for other styles: %s", (text, type) => {
+    expect(walk(paragraph(text)).some(n => n.type === type && walk(n.children).some(child => child.type === "text" && child.value.includes("Tier 85")))).toBe(false);
+  });
+
   it.each([["**bold**", "bold"], ["*italic*", "italic"], ["_italic_", "italic"], ["__under__", "underline"], ["~~strike~~", "strikethrough"], ["||spoiler||", "spoiler"], ["***both***", "bold"], ["___both___", "underline"]])("parses %s", (text, type) => expect(paragraph(text)[0].type).toBe(type));
   it.each(["*italic **bold***", "**bold *italic***"])("nests %s", text => {
     const nodes = walk(paragraph(text));
