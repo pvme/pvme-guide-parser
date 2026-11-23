@@ -344,6 +344,7 @@ Some unrecognised punctuation remains ordinary text without a diagnostic.
 | `MISSING_TAG` | warning | A tag reference is absent from this guide and `externalTags`. |
 | `NONCANONICAL_TAG` | warning | A legacy tag name uses noncanonical characters. |
 | `UNKNOWN_COMMAND` | error | A command name is not recognised. |
+| `MALFORMED_LINK` | warning | An HTTP(S) link destination is missing its closing `>`; the link is recovered and its original text is preserved. |
 | `MALFORMED_REFERENCE` | warning | Recognised reference syntax is malformed. |
 | `MALFORMED_EMOJI` | warning | Recognised custom emoji syntax is malformed. |
 | `MALFORMED_MENTION` | warning | Recognised mention/timestamp syntax is malformed. |

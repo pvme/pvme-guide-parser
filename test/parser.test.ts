@@ -98,6 +98,21 @@ describe("inline syntax", () => {
     ["<https://x.test/a>", "https://x.test/a", true], ["https://x.test/a.", "https://x.test/a", false],
     ['[title](https://x.test "title")', 'https://x.test', false],
   ])("links %s", (input, url, suppressEmbed) => expect(paragraph(input)[0]).toMatchObject({ type: "link", url, suppressEmbed }));
+  it.each(["https://runescape.wiki/w/Auto-retaliate", "https://x.test/Thing_(item)"])("recovers a missing closing angle bracket in %s with a warning", url => {
+    const text = "> [**Auto Retaliate**](<" + url + ") active [other](<https://x.test/other>)";
+    const doc = parseGuide(text);
+    const link = walk(doc.messages).find(n => n.type === "link");
+    expect(link).toMatchObject({ type: "link", url, suppressEmbed: true, children: [{ type: "bold" }] });
+    expect(link.raw).toBe("[**Auto Retaliate**](<" + url + ")");
+    expect(walk(doc.messages).filter(n => n.type === "link")).toHaveLength(2);
+    expect(text.slice(link.range.start.offset, link.range.end.offset)).toBe(link.raw);
+    expect(doc.diagnostics).toEqual([{ code: "MALFORMED_LINK", severity: "warning", message: expect.stringContaining("closing >"), range: link.range }]);
+    expect(doc.source).toBe(text);
+    expect(walk(doc.messages).some(n => n.type === "text" && n.value.includes("active"))).toBe(true);
+  });
+  it.each(["[label](<https://x.test/path>)", "\`[label](<https://x.test/path)\`", "[label](<https://x.test/path with spaces)", "[label](<https://x.test/unclosed"])("does not apply missing-angle recovery to %s", text => {
+    expect(codes(text)).not.toContain("MALFORMED_LINK");
+  });
   it("retains label formatting, images and references in destinations", () => {
     const doc = parseGuide("[**label**]($linkmsg_intro$) ![alt](https://x.test/a.png) https://x.test/?id={{channel:id}}");
     expect(doc.references.map(r => r.kind)).toEqual(["tag", "template"]);

@@ -96,11 +96,21 @@ export function parseInline(text: string, source: Source, offset: number, map?: 
           if (!angle && c === "(") level++;
           if (!angle && c === ")" && --level === 0) break;
         }
+        let recoveredAngle = false;
+        if ((level !== 0 || text.slice(targetStart + 1, end).includes("<")) && /^<https?:\/\//.test(text.slice(targetStart))) {
+          level = 1;
+          for (end = targetStart + 1; end < text.length && !/[\s<>]/.test(text[end]); end++) {
+            if (text[end] === "\\") { end++; continue; }
+            if (text[end] === "(") level++;
+            if (text[end] === ")" && --level === 0) { recoveredAngle = true; break; }
+          }
+        }
         if (level === 0) {
           const target = text.slice(targetStart, end).trim();
           const parts = target.match(/^(<[^>]*>|[\s\S]*?)(?:\s+["']([^"']*)["'])?$/)!;
-          const suppressEmbed = parts[1].startsWith("<") && parts[1].endsWith(">");
-          const url = suppressEmbed ? parts[1].slice(1, -1) : parts[1];
+          const suppressEmbed = recoveredAngle || (parts[1].startsWith("<") && parts[1].endsWith(">"));
+          const url = recoveredAngle ? parts[1].slice(1) : suppressEmbed ? parts[1].slice(1, -1) : parts[1];
+          if (recoveredAngle) source.report("MALFORMED_LINK", "Link destination is missing its closing >; recovered as a link.", pos(i), pos(end + 1));
           const u = targetStart + text.slice(targetStart, end).indexOf(url);
           nodes.push({ type: image ? "image" : "link", url, suppressEmbed, ...(parts[2] ? { title: parts[2] } : {}),
             children: depth < 64 ? parseInline(text.slice(labelStart, labelEnd), source, pos(labelStart), map?.slice(labelStart, labelEnd + 1), depth + 1) : [],

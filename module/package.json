@@ -1,6 +1,6 @@
 {
   "name": "@pvme/guide-parser",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Shared, platform-neutral parser for PVME guide text",
   "type": "module",
   "main": "./dist/index.js",
