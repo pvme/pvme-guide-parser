@@ -82,12 +82,17 @@ export function parseBlocks(lines: Line[], source: Source, root = true, depth = 
       blocks.push({ type: "blockquote", multiline, children: parseBlocks(quoted, source, false, depth + 1), ...source.located(line.start, lines[i - 1].end) }); continue;
     }
     if ((m = line.text.match(/^\s{0,3}(#{1,6})\s+(.*)$/))) {
-      const content = m[2].replace(/\s+#+\s*$/, ""), start = line.start + line.text.indexOf(m[2]);
-      const children = parseInline(content, source, start);
+      const content = m[2].replace(/\s+#+\s*$/, ""), prefix = m[0].length - m[2].length;
+      const start = line.offsets?.[prefix] ?? line.start + prefix;
+      const map = line.offsets ? [...line.offsets.slice(prefix, prefix + content.length), line.offsets[prefix + content.length] ?? line.end] : undefined;
+      const children = parseInline(content, source, start, map);
       blocks.push({ type: "heading", id: `section-${line.start}`, level: m[1].length, text: inlineText(children), children, ...source.located(line.start, line.end) }); i++; continue;
     }
     if ((m = line.text.match(/^\s{0,3}-#\s+(.*)$/))) {
-      blocks.push({ type: "subtext", children: parseInline(m[1], source, line.start + line.text.indexOf(m[1])), ...source.located(line.start, line.end) }); i++; continue;
+      const prefix = m[0].length - m[1].length;
+      const start = line.offsets?.[prefix] ?? line.start + prefix;
+      const map = line.offsets ? [...line.offsets.slice(prefix), line.end] : undefined;
+      blocks.push({ type: "subtext", children: parseInline(m[1], source, start, map), ...source.located(line.start, line.end) }); i++; continue;
     }
     // The stripped item head is still on the outer marker's source line.
     // Only subsequent lines can introduce a nested list.

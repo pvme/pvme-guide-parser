@@ -32,6 +32,11 @@ export function parseInline(text: string, source: Source, offset: number, map?: 
   const nodes: InlineNode[] = [];
   const pos = (i: number) => map?.[i] ?? offset + i;
   const located = (a: number, b: number) => source.located(pos(a), pos(b));
+  // Equality of raw slices alone does not prove that a mapped span is contiguous.
+  const component = (a: number, b: number) => {
+    for (let p = a; p < b; p++) if (pos(p + 1) !== pos(p) + 1) return undefined;
+    return source.range(pos(a), pos(b));
+  };
   let i = 0;
   const addText = (value: string, a: number, b: number) => {
     const prev = nodes.at(-1);
@@ -91,6 +96,14 @@ export function parseInline(text: string, source: Source, offset: number, map?: 
         for (; end < text.length; end++) {
           const c = text[end];
           if (c === "\\") { end++; continue; }
+          if (!angle && level === 1 && /["']/.test(c) && /\s/.test(text[end - 1] ?? "")) {
+            let close = end + 1;
+            for (; close < text.length; close++) {
+              if (text[close] === "\\") { close++; continue; }
+              if (text[close] === c) break;
+            }
+            if (close < text.length) { end = close; continue; }
+          }
           if (c === "<") angle = true;
           if (c === ">") angle = false;
           if (!angle && c === "(") level++;
@@ -107,12 +120,18 @@ export function parseInline(text: string, source: Source, offset: number, map?: 
         }
         if (level === 0) {
           const target = text.slice(targetStart, end).trim();
-          const parts = target.match(/^(<[^>]*>|[\s\S]*?)(?:\s+["']([^"']*)["'])?$/)!;
+          const parts = target.match(/^(<[^>]*>|[\s\S]*?)(?:\s+(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'))?$/)!;
+          const title = parts[2] ?? parts[3];
           const suppressEmbed = recoveredAngle || (parts[1].startsWith("<") && parts[1].endsWith(">"));
           const url = recoveredAngle ? parts[1].slice(1) : suppressEmbed ? parts[1].slice(1, -1) : parts[1];
           if (recoveredAngle) source.report("MALFORMED_LINK", "Link destination is missing its closing >; recovered as a link.", pos(i), pos(end + 1));
-          const u = targetStart + text.slice(targetStart, end).indexOf(url);
-          nodes.push({ type: image ? "image" : "link", url, suppressEmbed, ...(parts[2] ? { title: parts[2] } : {}),
+          const leading = text.slice(targetStart, end).length - text.slice(targetStart, end).trimStart().length;
+          const u = targetStart + leading + (suppressEmbed ? 1 : 0);
+          const wellFormed = !!url && !recoveredAngle && !/[\r\n<>]/.test(url) &&
+            !/\s/.test(url) &&
+            (!parts[1].startsWith("<") || suppressEmbed);
+          nodes.push({ type: image ? "image" : "link", url, suppressEmbed, ...(title ? { title } : {}),
+            ...(wellFormed ? { labelRange: component(labelStart, labelEnd), urlRange: component(u, u + url.length) } : {}),
             children: depth < 64 ? parseInline(text.slice(labelStart, labelEnd), source, pos(labelStart), map?.slice(labelStart, labelEnd + 1), depth + 1) : [],
             destination: parseInline(url, source, pos(u), map?.slice(u, u + url.length + 1), depth + 1, true).filter((n): n is ReferenceNode => n.type === "reference"),
             ...located(i, end + 1) });
@@ -129,6 +148,7 @@ export function parseInline(text: string, source: Source, offset: number, map?: 
       }
       const u = i + (m[1] ? 1 : 0);
       nodes.push({ type: "link", url, suppressEmbed: !!m[1], children: [{ type: "text", value: url, ...located(u, u + url.length) }],
+        urlRange: component(u, u + url.length),
         destination: parseInline(url, source, pos(u), map?.slice(u, u + url.length + 1), depth + 1, true).filter((n): n is ReferenceNode => n.type === "reference"), ...located(i, i + raw.length) });
       i += raw.length; continue;
     }

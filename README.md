@@ -344,9 +344,11 @@ See the [package README](module/README.md) for API details and TypeScript types.
 
 ## Try it locally
 
-Requires Node.js 20+ and npm 10+.
+Use Node.js 24 for development (see `.nvmrc`). The parser supports Node.js 22.12+.
 
 ```sh
+nvm install 24
+nvm use 24
 npm install
 npm run dev
 ```

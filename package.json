@@ -1,6 +1,9 @@
 {
   "name": "pvme-guide-parser-workspace",
   "private": true,
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "workspaces": [
     "module",
     "playground"

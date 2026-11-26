@@ -6,7 +6,12 @@ export interface Located { raw: string; range: SourceRange }
 export interface TextNode extends Located { type: "text"; value: string }
 export interface StyleNode extends Located { type: "bold" | "italic" | "underline" | "strikethrough" | "spoiler"; children: InlineNode[] }
 export interface InlineCodeNode extends Located { type: "inline-code"; value: string }
-export interface LinkNode extends Located { type: "link" | "image"; url: string; title?: string; suppressEmbed: boolean; children: InlineNode[]; destination: ReferenceNode[] }
+export interface LinkNode extends Located {
+  type: "link" | "image"; url: string; title?: string; suppressEmbed: boolean; children: InlineNode[]; destination: ReferenceNode[];
+  /** Contiguous source components, excluding delimiters, angle brackets and titles. Absent on recovered/ambiguous links. */
+  labelRange?: SourceRange;
+  urlRange?: SourceRange;
+}
 export interface EmojiNode extends Located { type: "emoji"; name: string; id: string | null; animated: boolean }
 export interface MentionNode extends Located { type: "mention"; kind: "channel" | "user" | "role" | "everyone" | "here" | "special"; target: string }
 export interface ReferenceNode extends Located { type: "reference"; kind: "tag" | "data" | "data-link" | "template"; target: string }
